@@ -1,0 +1,47 @@
+%% parameters
+rEarth = 6371;
+
+%% 1 check TLE
+txt = readlines("debris.tle");
+txt = txt(strlength(txt) > 0);
+fprintf("Number of TLE: %d\n", numel(txt)/3);  
+disp(txt(1:3))       
+
+%% 2 build the scenario (simulate 3 days and sampling 60 seconds)
+startTime = datetime(2026, 12, 6, 0, 0, 0);
+stopTime = startTime + days(3);
+sampleTime = 60; %second
+sc = satelliteScenario(startTime, stopTime, sampleTime);
+
+%% 3 import debris and use SGP4
+debris = satellite(sc, "debris.tle", "OrbitPropagator", "sgp4");
+fprintf("succeed to import %d debris\n", numel(debris));
+
+%% 4 propagator: get each location of debris (inertial coordinate frame)
+nT = numel(startTime:seconds(sampleTime):stopTime);
+posDeb = zeros(3, nT, numel(debris)); %posDeb: position(x,y,z) of debris
+for k = 1:numel(debris)
+    posDeb(:,:,k) = states(debris(k), "CoordinateFrame", "inertial");
+end
+fprintf("position of debris array size: %s\n", mat2str(size(posDeb)));
+
+%% 5 check the altitude and the orbit period if they are in LEO (200-2000 km)
+altitudeKm = squeeze(vecnorm(posDeb(:,1,:)))/1e3 - rEarth; %initial height
+fprintf("the range of debris height: %.0f ~ %.0f km\n", min(altitudeKm), max(altitudeKm));
+
+%% 6 satellite definition (Formosat-8A)
+tleMy = [ ...
+    "FORMOSAT-8A"
+    "1 66666U 25276A   26341.21217426  .00001769  00000-0  14331-3 0  9991"
+    "2 66666  97.6531  52.8392 0009250  32.9570 327.2229 15.0095312956018"];
+writelines(tleMy, "mysat.tle");
+
+mySat = satellite(sc, "mysat.tle", "OrbitPropagator", "sgp4");
+mySat.Name = "FORMOSAT-8A";
+
+%% 7. 傳播並檢查
+[posMy, ~] = states(mySat, "CoordinateFrame", "inertial");
+altMy = vecnorm(posMy)/1e3 - 6378.137;
+fprintf("FORMOSAT-8A altitude：%.1f ~ %.1f km\n", min(altMy), max(altMy));
+fprintf("position array dimension：%s\n", mat2str(size(posMy)));
+

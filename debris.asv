@@ -1,0 +1,22 @@
+%% 1 check TLE
+txt = readlines("debris.tle");
+txt = txt(strlength(txt) > 0);
+fprintf("Number of TLE: %d\n", numel(txt)/3);  
+disp(txt(1:3))       
+
+%% 2 build the scenario (simulate 3 days and sampling 10 seconds)
+startTime = datetime(2026, 12, 6, 0, 0, 0);
+stopTime = startTime + days(3);
+sampleTime = 10; %second
+sc = satelliteScenario(startTime, stopTime, sampleTime);
+
+%% 3 import debris
+debris = satell
+
+
+
+%% 3. 載入碎片
+debris = satellite(sc, "debris.tle");
+fprintf("成功載入 %d 個碎片\n", numel(debris));
+
+
